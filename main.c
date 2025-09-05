@@ -43,6 +43,7 @@
 #include "lfs_util.h" 
 #include "time.h"
 #include "SEGGER_RTT.h"
+#include "mxc_delay.h"
 
 /***** Definitions *****/
 #define EXT_FLASH_BAUD 8000000 /* SPI clock rate to communicate with the external flash */
@@ -481,7 +482,7 @@ enum lfs_error {
 		.tm_sec = 0U
 	};
 
-    MyData data = {1, "Struct Data from MAX32666", 25.2, newTime};
+    MyData data = {1, "Struct Data from MAX", 25.2, newTime};
 
 
     // Write the struct to the file
@@ -614,7 +615,7 @@ enum lfs_error {
     //Convert datetime type to string
     strftime((char*)dateTimeStr, 128, "%F %TZ", &readData.setDateTime);
 
-    printf("ID: %d, Name: %s, Temperature(°C): %f, Set Date/Time: %s", readData.id, readData.name, readData.temperature_c, dateTimeStr);
+    printf("ID: %d, Name: %s, Temperature(°C): %f, Set Date/Time: %s\n\n", readData.id, readData.name, readData.temperature_c, dateTimeStr);
 	
     lfs_file_close(&lfs, &file);
 
@@ -622,9 +623,11 @@ enum lfs_error {
     //*************** Read from a struct file created by nRF */
     printf("Opening setup2.bin for read only mode.\n");  
 
+    MXC_Delay(1000);
+
     err = lfs_file_open(&lfs, &file, "setup2.bin", LFS_O_RDONLY);
     if (err == LFS_ERR_NOENT){
-         printf("File does not exist\n");
+         printf("File does not exist.\n");
     }
     else if (err) {
         printf("Failed to open file for reading: error %d\n", err);
@@ -643,7 +646,7 @@ enum lfs_error {
     //Convert datetime type to string
     strftime((char*)dateTimeStr, 128, "%F %TZ", &readData.setDateTime);
 
-    printf("ID: %d, Name: %s, Temperature(°C): %f, Set Date/Time: %s", readData.id, readData.name, readData.temperature_c, dateTimeStr);
+    printf("ID: %d, Name: %s, Temperature(°C): %f, Set Date/Time: %s\n", readData.id, readData.name, readData.temperature_c, dateTimeStr);
 	
     lfs_file_close(&lfs, &file);
 
