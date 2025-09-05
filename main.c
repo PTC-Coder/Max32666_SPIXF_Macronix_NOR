@@ -464,7 +464,7 @@ enum lfs_error {
     }
     printf("File system mounted successfully\n");
 
-    // Define your struct
+    // Define struct
     typedef struct {
         int id;
         char name[20];
@@ -481,7 +481,7 @@ enum lfs_error {
 		.tm_sec = 0U
 	};
 
-    MyData data = {1, "Magpie Recorder", 25.2, newTime};
+    MyData data = {1, "Struct Data from MAX32666", 25.2, newTime};
 
 
     // Write the struct to the file
@@ -610,6 +610,35 @@ enum lfs_error {
     }
 
     static uint8_t dateTimeStr[128];
+
+    //Convert datetime type to string
+    strftime((char*)dateTimeStr, 128, "%F %TZ", &readData.setDateTime);
+
+    printf("ID: %d, Name: %s, Temperature(°C): %f, Set Date/Time: %s", readData.id, readData.name, readData.temperature_c, dateTimeStr);
+	
+    lfs_file_close(&lfs, &file);
+
+
+    //*************** Read from a struct file created by nRF */
+    printf("Opening setup2.bin for read only mode.\n");  
+
+    err = lfs_file_open(&lfs, &file, "setup2.bin", LFS_O_RDONLY);
+    if (err == LFS_ERR_NOENT){
+         printf("File does not exist\n");
+    }
+    else if (err) {
+        printf("Failed to open file for reading: error %d\n", err);
+        lfs_unmount(&lfs);
+        return err;
+    }
+
+    struct_read = lfs_file_read(&lfs, &file, &readData, sizeof(MyData));
+    if (struct_read != sizeof(MyData)) {
+        printf("Failed to retrieve struct data from file: error %d\n", struct_read);
+        lfs_file_close(&lfs, &file);
+        lfs_unmount(&lfs);
+        return struct_read;
+    }
 
     //Convert datetime type to string
     strftime((char*)dateTimeStr, 128, "%F %TZ", &readData.setDateTime);
