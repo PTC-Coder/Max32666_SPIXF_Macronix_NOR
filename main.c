@@ -49,9 +49,9 @@
 #define EXT_FLASH_BAUD 8000000 /* SPI clock rate to communicate with the external flash */
 #define EXT_FLASH_ADDR 0
 #define EXT_FLASH_SPIXFC_WIDTH Ext_Flash_DataLine_Single
-#define EXT_FLASH_SIZE 8388608  // 8MB (64 Megabit)
+#define EXT_FLASH_SIZE 67108864  // 64MB (512 Megabit)
 
-#define BUFF_SIZE  256  // Page size for MX25L
+#define BUFF_SIZE  256  // Page size in bytes for MX25L
 
 /***** Functions *****/
 
@@ -67,11 +67,11 @@ extern char Image$$RW_IRAM2$$Base[];
 uint8_t *__xip_addr;
 #endif
 
-#define NOR_PAGE_SIZE 256
+#define NOR_PAGE_SIZE 256   //256 bytes per page
 #define NOR_SECTOR_SIZE 4096  // 4KB sectors
 #define NOR_BLOCK_SIZE 65536  // 64KB blocks  
-#define NOR_TOTAL_SIZE 8388608  // 8 MB
-#define NOR_SECTOR_COUNT 2048  // 2048 sectors of 4KB each
+#define NOR_TOTAL_SIZE 67108864  // 64 MB
+#define NOR_SECTOR_COUNT 16384  // 16384 sectors of 4KB each
 
 int block_device_read(const struct lfs_config *c, lfs_block_t block, lfs_off_t off, void *buffer, lfs_size_t size) {
     uint32_t addr = block * c->block_size + off;
@@ -448,8 +448,8 @@ enum lfs_error {
     if (err) {
         printf("Failed to mount filesystem.\n");
 
-        //Format the flash drive if the file system is not mountable
-        //Might not want to do this everytime.
+        // Format the flash drive if the file system is not mountable
+        // Might not want to do this everytime.
         printf("Formatting...\n");
         err = lfs_format(&lfs, &cfg);
         if (err) {
@@ -482,7 +482,7 @@ enum lfs_error {
 		.tm_sec = 0U
 	};
 
-    MyData data = {1, "Struct Data from MAX", 25.2, newTime};
+    MyData data = {1, "MAX Struct Data", 25.2, newTime};
 
 
     // Write the struct to the file
@@ -560,34 +560,34 @@ enum lfs_error {
     lfs_dir_close(&lfs, &dir);
 
 
-    // // Read from the file
-    // printf("Opening test.txt for read only mode.\n");
+    // Read from the file
+    printf("\nOpening test.txt for read only mode.\n");
 
     char buf[NOR_SECTOR_SIZE] = {0};
-    // err = lfs_file_open(&lfs, &file, "test.txt", LFS_O_RDONLY);
-    // if (err == LFS_ERR_NOENT){
-    //      printf("File does not exist\n");
-    // }
-    // else if (err) {
-    //     printf("Failed to open file for reading: error %d\n", err);
-    //     lfs_unmount(&lfs);
-    //     return err;
-    // }
+    err = lfs_file_open(&lfs, &file, "test.txt", LFS_O_RDONLY);
+    if (err == LFS_ERR_NOENT){
+         printf("File does not exist\n");
+    }
+    else if (err) {
+        printf("Failed to open file for reading: error %d\n", err);
+        lfs_unmount(&lfs);
+        return err;
+    }
 
-    //lfs_ssize_t read = lfs_file_read(&lfs, &file, buf, sizeof(buf) - 1);
-    // if (read < 0) {
-    //     printf("Failed to read from file: error %d\n", read);
-    //     lfs_file_close(&lfs, &file);
-    //     lfs_unmount(&lfs);
-    //     return read;
-    // }
-    // lfs_file_close(&lfs, &file);    
-    // printf("Reading content from test.txt file:\n %s\n", buf);
+    lfs_ssize_t read = lfs_file_read(&lfs, &file, buf, sizeof(buf) - 1);
+    if (read < 0) {
+        printf("Failed to read from file: error %d\n", read);
+        lfs_file_close(&lfs, &file);
+        lfs_unmount(&lfs);
+        return read;
+    }
+    lfs_file_close(&lfs, &file);    
+    printf("Reading content from test.txt file:\n %s\n", buf);
 
 
 
-    //////  Read struct from setup.prm file
-    printf("Opening setup.bin for read only mode.\n");    
+    //////  Read struct from setup.bin file
+    printf("Reading back setup.bin ...\n");    
 
     err = lfs_file_open(&lfs, &file, "setup.bin", LFS_O_RDONLY);
     if (err == LFS_ERR_NOENT){
@@ -615,19 +615,20 @@ enum lfs_error {
     //Convert datetime type to string
     strftime((char*)dateTimeStr, 128, "%F %TZ", &readData.setDateTime);
 
-    printf("ID: %d, Name: %s, Temperature(°C): %f, Set Date/Time: %s\n\n", readData.id, readData.name, readData.temperature_c, dateTimeStr);
+    printf("ID: %d\nName: %s\nTemperature(C): %f\nSet Date/Time: %s\n\n", readData.id, readData.name, readData.temperature_c, dateTimeStr);
 	
     lfs_file_close(&lfs, &file);
 
 
     //*************** Read from a struct file created by nRF */
-    printf("Opening setup2.bin for read only mode.\n");  
+    printf("\nOpening nRFsetup.bin for read only mode.\n");  
 
     MXC_Delay(1000);
 
-    err = lfs_file_open(&lfs, &file, "setup2.bin", LFS_O_RDONLY);
+    err = lfs_file_open(&lfs, &file, "nRFsetup.bin", LFS_O_RDONLY);
     if (err == LFS_ERR_NOENT){
          printf("File does not exist.\n");
+         return err;
     }
     else if (err) {
         printf("Failed to open file for reading: error %d\n", err);
@@ -646,15 +647,14 @@ enum lfs_error {
     //Convert datetime type to string
     strftime((char*)dateTimeStr, 128, "%F %TZ", &readData.setDateTime);
 
-    printf("ID: %d, Name: %s, Temperature(°C): %f, Set Date/Time: %s\n", readData.id, readData.name, readData.temperature_c, dateTimeStr);
+    printf("ID: %d\nName: %s\nTemperature(C): %f\nSet Date/Time: %s\n\n", readData.id, readData.name, readData.temperature_c, dateTimeStr);
 	
     lfs_file_close(&lfs, &file);
 
     // Unmount the filesystem
     lfs_unmount(&lfs);
-    
-   
+       
 
-    printf("\n ************** Example Succeeded ****************\n");
+    printf("************** MAX32666 SPIFX Example Succeeded ****************\n\n\n");
     return E_NO_ERROR;
 }
